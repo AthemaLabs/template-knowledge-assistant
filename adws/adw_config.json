@@ -1,0 +1,137 @@
+{
+  "_comment": "Customer-owned athema config for a knowledge-assistant-born app. The agentic OS (adws/ engine, .claude/ commands) is injected at run time — this file is the typed surface it reads. env_manifest declares the variables that light optional modules (names and guidance only — values live in the hosting environment, never here).",
+  "project_name": "{{APP_NAME}}",
+  "main_branch": "main",
+  "code_review_lens": true,
+  "commands": {
+    "test_sequence": [
+      {
+        "title": "Lint",
+        "name": "lint",
+        "command": "npm run lint",
+        "purpose": "ESLint over the whole app — catches unused imports, hook misuse, and Next.js pitfalls before anything runs"
+      },
+      {
+        "title": "Typecheck",
+        "name": "typecheck",
+        "command": "npx tsc --noEmit",
+        "purpose": "Strict TypeScript across app, data layer, and modules — the contract that keeps agent edits honest"
+      },
+      {
+        "title": "Unit tests",
+        "name": "unit_tests",
+        "command": "npm test",
+        "purpose": "Vitest suite: migrations round-trip, auth wiring, the spaces/documents repositories, the deterministic chunker + full-text retrieval, the citations contract, and every dark-module behavior — runs on in-process PGlite with zero secrets"
+      }
+    ],
+    "build": "npm run build",
+    "lint": "npm run lint",
+    "format": "npm run format",
+    "run": "npm run dev",
+    "app_prep": {
+      "reset": null,
+      "start": "npm run dev",
+      "stop": null,
+      "build": null,
+      "install_artifact": null
+    }
+  },
+  "paths": {
+    "agents_dir": "agents",
+    "specs_dir": "specs",
+    "patch_dir": "specs/patch",
+    "app_docs_dir": "app_docs"
+  },
+  "app": {
+    "url": "http://localhost:3000",
+    "has_ui": true
+  },
+  "models": {
+    "_comment": "Quality-first policy: Fable (claude-fable-5) for epic decomposition, opus default, sonnet only for trivial mechanical commands.",
+    "default": "opus",
+    "overrides": {
+      "/epic": "claude-fable-5",
+      "/generate_branch_name": "sonnet",
+      "/classify_adw": "sonnet"
+    }
+  },
+  "retries": {
+    "gate_rounds": 4,
+    "test": 4,
+    "e2e": 2,
+    "review": 3
+  },
+  "e2e": {
+    "_comment": "Journeys need a reachable Postgres: the app boots only with DATABASE_URL set (migrations applied). See CLAUDE.md → Running the app. The corpus journey is fully secretless — search is FTS.",
+    "enabled": true,
+    "driver": "playwright-mcp",
+    "flows_dir": null,
+    "platform": "web",
+    "device": null,
+    "app_id": null,
+    "mcp_config": ".mcp.json",
+    "max_flows": 20,
+    "run_tier": "smoke"
+  },
+  "coverage": {
+    "command": "npx vitest run --coverage",
+    "report_path": "coverage/lcov.info",
+    "format": "lcov",
+    "threshold": 0.0
+  },
+  "orchestrator": {
+    "decompose_on_failure": true
+  },
+  "recursion": {
+    "max_decompose_depth": 1,
+    "max_gate_rounds": null,
+    "max_epic_breadth": null
+  },
+  "env_manifest": [
+    {
+      "name": "STRIPE_SECRET_KEY",
+      "module": "billing",
+      "unlocks": "Stripe billing: customer mapping, subscription checkout, webhook-driven state",
+      "where": "https://dashboard.stripe.com/apikeys — create a RESTRICTED key",
+      "scopes_hint": "Restricted, TEST-MODE key to start (Customers: write, Checkout Sessions: write, Subscriptions: read); go-live is a separate deliberate step",
+      "validation_hint": "Starts with sk_ or rk_; test-mode keys contain _test_",
+      "required": false
+    },
+    {
+      "name": "STRIPE_WEBHOOK_SECRET",
+      "module": "billing",
+      "unlocks": "Signature verification on /api/billing/webhook — billing state stays honest",
+      "where": "https://dashboard.stripe.com/webhooks — add an endpoint for /api/billing/webhook, copy its signing secret",
+      "scopes_hint": "Subscribe the endpoint to customer.subscription.* events only",
+      "validation_hint": "Starts with whsec_",
+      "required": false
+    },
+    {
+      "name": "STRIPE_PRICE_ID",
+      "module": "billing",
+      "unlocks": "The subscription plan the checkout sells",
+      "where": "https://dashboard.stripe.com/products — create a product with a recurring price",
+      "scopes_hint": "A test-mode price while billing is in test mode",
+      "validation_hint": "Starts with price_",
+      "required": false
+    },
+    {
+      "name": "ANTHROPIC_API_KEY",
+      "module": "agent",
+      "unlocks": "The grounded space assistant — cited answers over your corpus (src/lib/assistant.ts)",
+      "where": "https://console.anthropic.com/settings/keys",
+      "scopes_hint": "A workspace-scoped key with a spend limit",
+      "validation_hint": "Starts with sk-ant-",
+      "required": false
+    },
+    {
+      "name": "VOYAGE_API_KEY",
+      "module": "embeddings",
+      "unlocks": "Semantic rerank over the always-on full-text retrieval (src/lib/embeddings.ts) — search works without it",
+      "where": "https://dashboard.voyageai.com — create an API key",
+      "scopes_hint": "A standard key; usage is embed-at-ingest plus one embed per search",
+      "validation_hint": "Starts with pa-",
+      "required": false
+    }
+  ]
+}

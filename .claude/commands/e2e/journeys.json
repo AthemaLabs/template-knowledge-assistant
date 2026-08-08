@@ -1,0 +1,37 @@
+{
+  "_comment": "E2E journey registry for the knowledge-assistant app. Every flow file in this directory must be registered here (extend an existing journey's flow before adding a new one). `covers` lists source areas the journey exercises; `tier` smoke runs every test phase.",
+  "journeys": [
+    {
+      "id": "auth-gate",
+      "covers": ["src/app/signin", "src/lib/auth.ts", "src/lib/session.ts"],
+      "flows": ["test_auth_gate.md"],
+      "tier": "smoke"
+    },
+    {
+      "id": "corpus-lifecycle",
+      "covers": [
+        "src/app/spaces",
+        "src/app/s",
+        "src/app/api/spaces",
+        "src/app/api/shared",
+        "src/lib/spaces.ts",
+        "src/lib/documents.ts",
+        "src/lib/retrieval.ts"
+      ],
+      "flows": ["test_corpus_lifecycle.md"],
+      "tier": "smoke"
+    },
+    {
+      "id": "dark-modules-honest",
+      "covers": [
+        "src/lib/env.ts",
+        "src/lib/billing.ts",
+        "src/lib/assistant.ts",
+        "src/lib/embeddings.ts",
+        "src/app/settings"
+      ],
+      "flows": ["test_dark_modules.md"],
+      "tier": "full"
+    }
+  ]
+}
